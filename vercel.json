@@ -1,5 +1,7 @@
 {
   "rewrites": [
-    { "source": "/(.*)", "destination": "/" }
+    { "source": "/room", "destination": "/index.html" },
+    { "source": "/write", "destination": "/index.html" },
+    { "source": "/view", "destination": "/index.html" }
   ]
 }

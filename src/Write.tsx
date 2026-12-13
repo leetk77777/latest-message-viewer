@@ -1,12 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
-import { createClient } from "@supabase/supabase-js";
+import { requestMessage } from "./messages";
 import { useNavigate } from "react-router-dom";
 import { getRoomId } from "./roomid";
-
-const supabase = createClient(
-  import.meta.env.VITE_SUPABASE_URL as string,
-  import.meta.env.VITE_SUPABASE_ANON_KEY as string
-);
 
 export default function Write() {
   const nav = useNavigate();
@@ -21,23 +16,12 @@ export default function Write() {
 
   async function save() {
     const message = text.trim(); // ✅ 줄바꿈은 유지되고, 앞뒤 공백만 제거됨
-    if (!message) return;
+    if (!message || status === "saving") return;
 
     try {
       setStatus("saving");
 
-      const { error } = await supabase
-        .from("messages")
-        .upsert(
-          {
-            room_id: roomId,
-            text: message, // ✅ content -> text
-            created_at: new Date().toISOString(), // ✅ “최신 저장 시각”으로 갱신
-          },
-          { onConflict: "room_id" }
-        );
-
-      if (error) throw error;
+      await requestMessage(roomId, message);
 
       setText("");
       setStatus("done");

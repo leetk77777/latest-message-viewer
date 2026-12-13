@@ -1,12 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
-import { createClient } from "@supabase/supabase-js";
+import { requestMessage } from "./messages";
 import { useNavigate } from "react-router-dom";
 import { getRoomId } from "./roomid";
-
-const supabase = createClient(
-  import.meta.env.VITE_SUPABASE_URL as string,
-  import.meta.env.VITE_SUPABASE_ANON_KEY as string
-);
 
 type Message = {
   room_id: string;
@@ -48,24 +43,14 @@ export default function View() {
   // ✅ 복사 알림용
   const [copied, setCopied] = useState<"idle" | "done" | "error">("idle");
 
-  const fetchLatest = useCallback(async () => {
-    try {
-      setStatus("loading");
-
-      const { data, error } = await supabase
-        .from("messages")
-        .select("room_id,text,created_at")
-        .eq("room_id", roomId)
-        .maybeSingle();
-
-      if (error) throw error;
-
-      setMsg(data ?? null);
+  const fetchLatest = useCallback(() => {
+    return requestMessage(roomId).then((latest: Message | null) => {
+      setMsg(latest);
       setStatus("ok");
-    } catch (e) {
+    }).catch((e) => {
       console.error(e);
       setStatus("error");
-    }
+    });
   }, [roomId]);
 
   const onCopy = useCallback(async () => {
@@ -115,7 +100,7 @@ export default function View() {
 
           {/* 🔄 새로고침 버튼 */}
           <button
-            onClick={fetchLatest}
+            onClick={() => { setStatus("loading"); void fetchLatest(); }}
             disabled={status === "loading"}
             style={{
               marginLeft: 8,
